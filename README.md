@@ -352,9 +352,14 @@ curl -sS -X POST http://127.0.0.1:3080/dsh-market/note \
 | `ttlMs` | 毫秒，默认 30000 | 观察快照有效期 |
 | `allowedWindows` | 标题子串数组 | 允许写入的窗口白名单（空=不限制） |
 | `timeoutMs` | 毫秒，默认 20000 | 单条外部命令超时 |
+| `screenshotMaxWidth` | 像素，默认 1600；0=原图 | 截图默认缩放宽度。缩放后动作工具默认按图上像素给坐标（`space` 省略即 `local`），插件自动换算 |
+| `autoScreenshot` | 布尔，默认 `true` | 写操作完成后自动附带一张截图并刷新观察，模型可直接执行下一步，省一次 `linux_screenshot` 往返 |
+| `yieldToUser` | 布尔，默认 `true` | 给用户让路：用户正在动鼠标时等其停下（最多 10 秒，否则放弃本步）；截图后焦点被切走则拒绝键盘输入 |
+| `restorePointer` | 布尔，默认 `true` | 点击 / 拖拽 / 滚动后把光标放回用户原来的位置（期间用户动过鼠标则不碰） |
 
 环境变量优先级更高：`DSH_LINUX_DISPLAY`、`DSH_LINUX_XAUTHORITY`、`DSH_LINUX_APPROVAL_MODE`、
-`DSH_LINUX_TTL_MS`、`DSH_LINUX_ALLOWED_WINDOWS`、`DSH_LINUX_TIMEOUT_MS`、`DSH_LINUX_CONFIG`。
+`DSH_LINUX_TTL_MS`、`DSH_LINUX_ALLOWED_WINDOWS`、`DSH_LINUX_TIMEOUT_MS`、`DSH_LINUX_SCREENSHOT_MAX_WIDTH`、
+`DSH_LINUX_AUTO_SCREENSHOT`、`DSH_LINUX_YIELD_TO_USER`、`DSH_LINUX_RESTORE_POINTER`、`DSH_LINUX_CONFIG`。
 旧字段 `requireApproval` 仍兼容：`true` 等价 `all`，`false` 等价 `off`。
 
 ## 安装与验证

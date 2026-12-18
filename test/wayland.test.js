@@ -38,3 +38,30 @@ test('dependenciesFor 按会话选择依赖清单', () => {
   assert.equal(dependencyById('ydotool')?.packages[0], 'ydotool')
   assert.equal(dependencyById('xdotool')?.packages[0], 'xdotool')
 })
+
+test('提速 / 让路相关配置的默认值与覆盖', async () => {
+  const { resolveSettings, SETTINGS_KEYS } = await import('../lib/settings.js')
+  const env = { HOME: '/nonexistent-home', DSH_LINUX_CONFIG: '/nonexistent/cfg.json' }
+  const d = resolveSettings({}, env)
+  assert.equal(d.screenshotMaxWidth, 1600)
+  assert.equal(d.autoScreenshot, true)
+  assert.equal(d.yieldToUser, true)
+  assert.equal(d.restorePointer, true)
+  const o = resolveSettings({}, { ...env, DSH_LINUX_SCREENSHOT_MAX_WIDTH: '0', DSH_LINUX_AUTO_SCREENSHOT: 'off', DSH_LINUX_YIELD_TO_USER: '0', DSH_LINUX_RESTORE_POINTER: 'false' })
+  assert.equal(o.screenshotMaxWidth, 0)
+  assert.equal(o.autoScreenshot, false)
+  assert.equal(o.yieldToUser, false)
+  assert.equal(o.restorePointer, false)
+  for (const key of ['screenshotMaxWidth', 'autoScreenshot', 'yieldToUser', 'restorePointer']) assert.ok(SETTINGS_KEYS.includes(key), key)
+})
+
+test('写操作工具会附带动作后截图的输出字段', async () => {
+  const { createTools } = await import('../lib/tools.js')
+  const tools = createTools({ get: () => null, tools: {} }, {})
+  for (const name of ['linux_click', 'linux_type', 'linux_key', 'linux_scroll', 'linux_drag']) {
+    const tool = tools.find(t => t.name === name)
+    assert.ok(tool.output.schema.properties.after_screenshot, name)
+  }
+  // 只读工具不受影响
+  assert.ok(!tools.find(t => t.name === 'linux_windows').output.schema.properties.after_screenshot)
+})

@@ -151,7 +151,11 @@
         "KDE Wayland 会话（XDG_SESSION_TYPE=wayland 且桌面为 KDE）自动改走 spectacle / KWin 脚本 / ydotool；设 DSH_LINUX_FORCE_X11=1 可强制走 X11 路径",
         "KDE Wayland 下 ydotoold 未运行或 /dev/uinput 不可写时，鼠标键盘工具报可读错误，linux_check_env 以 error 级别上报",
         "KDE Wayland 下窗口截图会临时置顶（最小化的先还原）目标窗口，截完恢复其置顶/最小化状态与原焦点窗口",
-        "KDE Wayland 下输入非 ASCII 文本借 Klipper 剪贴板 + ctrl+v，完成后还原原剪贴板内容；终端类窗口（粘贴键为 ctrl+shift+v）不适用"
+        "KDE Wayland 下输入非 ASCII 文本借 Klipper 剪贴板 + ctrl+v，完成后还原原剪贴板内容；终端类窗口（粘贴键为 ctrl+shift+v）不适用",
+        "截图默认缩放到 screenshotMaxWidth（默认 1600）；动作工具省略 space 时按最近截图的图上像素换算，显式 space=\"screen\" 仍为屏幕绝对像素",
+        "autoScreenshot 开启时写操作完成后自动截图并刷新观察；自动截图失败不影响动作结果，只在结果里提示需手动截图",
+        "yieldToUser 开启时：用户持续移动鼠标超过 10 秒则放弃本次鼠标动作；截图后焦点窗口变化则拒绝 linux_type / linux_key 并作废观察",
+        "restorePointer 开启时点击 / 拖拽 / 滚动后把光标移回原位；动作期间用户移动过鼠标则不移回"
       ],
       "lifecycleEvidence": [
         "cordis_inspect_query(host, Tool, listTools) 可见 24 个 linux_* 工具",
