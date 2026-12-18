@@ -12,7 +12,8 @@
 > [「使用风险与沙盒建议」](#️-使用风险与沙盒建议)。
 
 适用于**原生 X11 + XTEST 会话**（XFCE / GNOME / KDE 等任意 X11 桌面；本机实测为 KasmVNC 下的 Xvnc `:1`）。
-Wayland 原生会话不适用（根窗口不合成、XTEST 无法注入原生 Wayland 窗口）。
+其他 Wayland 原生会话不适用（根窗口不合成、XTEST 无法注入原生 Wayland 窗口）；**KDE Plasma Wayland**
+会话例外，见下文[「KDE Plasma Wayland 支持」](#kde-plasma-wayland-支持)。
 
 > 插件详情页展示的是精简版说明（`docs/detail.md` / `docs/detail.en.md`），以免长文档把下方的
 > 依赖体检与配置面板挤到屏幕外；完整说明以本 README 为准。
@@ -134,6 +135,43 @@ sudo apt-get install -y at-spi2-core libatk-adaptor python3-gi gir1.2-atspi-2.0
 > `linux_check_env` 体检报告新增 `a11y` 段，逐项列出 `python3` / `gi` / 无障碍总线是否就绪；
 > 缺失时记一条 info 级提示，不会让体检判失败。`browser` 段则列出总线上每个浏览器实例
 > 及其是否带 `--force-renderer-accessibility`（v1.10.0 起）。
+
+## KDE Plasma Wayland 支持
+
+在 KDE Plasma Wayland 会话里（`XDG_SESSION_TYPE=wayland` 且 `XDG_CURRENT_DESKTOP` 含 KDE），
+xdotool / wmctrl 只看得到 XWayland 窗口、ffmpeg x11grab 只能拍到黑图，因此插件自动切换后端：
+
+| 能力 | X11 会话 | KDE Plasma Wayland |
+|---|---|---|
+| 截图 | scrot / ffmpeg x11grab | `spectacle -b -n -f -o`，区域用 ffmpeg 裁剪 |
+| 窗口列举 / 激活 / 几何 / 移动缩放 | wmctrl / xdotool | 经 D-Bus 加载一次性 KWin 脚本（`org.kde.KWin /Scripting`），结果从 `journalctl --user` 读回 |
+| 鼠标 / 键盘 / 滚动 | xdotool（XTEST） | ydotool（ydotoold 的 uinput 虚拟设备） |
+| 非 ASCII 文本 | xdotool 临时重映射键位 | Klipper 剪贴板 + ctrl+v，完成后还原原剪贴板 |
+
+要点：
+
+- **坐标统一为物理像素**（KWin 逻辑坐标 × 缩放），与截图、xrandr 一致；窗口 id 为 KWin 的 `{uuid}`。
+- **鼠标闭环定位**：ydotool 只能发相对位移，每次移动前把 `ydotoold virtual device`（只此设备）在 KWin 里设为
+  flat、加速 0，再「发位移 → 从 KWin 读回光标 → 修正」，实测误差 ±1 px。
+- **窗口截图不被遮挡**：临时 keepAbove（最小化的先还原），截完恢复其状态与原焦点窗口。
+- **KWin 脚本不按 id 运行**：KWin 用「当前脚本数」作为新脚本 id，并发卸载/加载会撞上仍在用的 id，
+  导致某个脚本永不执行；这里改调 `Scripting.start()`（只运行尚未启动的脚本）。
+- 设 `DSH_LINUX_FORCE_X11=1` 可强制走 X11 路径。
+- `linux_check_env` 在该会话下按 Wayland 依赖清单检查，并实测 KWin 脚本、ydotoold、`/dev/uinput`、Klipper。
+
+一次性准备（需要 root）：
+
+```bash
+sudo apt-get install -y ydotool kde-spectacle qdbus-qt6
+# 让当前登录用户可写 /dev/uinput（uaccess，无需重新登录）
+echo 'KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"' \
+  | sudo tee /etc/udev/rules.d/60-uinput-uaccess.rules
+sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=uinput --action=change
+systemctl --user enable --now ydotool.service   # Debian/Ubuntu 的 ydotool 包自带该用户服务
+```
+
+> 已知限制：终端类窗口的粘贴键是 ctrl+shift+v，非 ASCII 文本在其中无法输入；ASCII 不受影响。
+> 实测环境：Ubuntu 26.04 / KDE Plasma 6（KWin 6，spectacle 6.6）/ ydotool 1.0.4，缩放 1.7。
 
 ## 插件详情页：检查依赖 + 配置项
 

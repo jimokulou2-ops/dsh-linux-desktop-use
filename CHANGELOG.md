@@ -1,5 +1,20 @@
 # 更新日志
 
+### 未发布
+
+新增 **KDE Plasma Wayland** 会话支持（其余 Wayland 会话仍不支持）：
+
+1. 新增 `lib/kwin.js`：截图走 `spectacle`；窗口列举 / 活动窗口 / 几何 / 激活 / 移动缩放经 D-Bus 加载一次性
+   KWin 脚本，结果从 `journalctl --user` 读回；几何统一换算成物理像素。窗口截图临时置顶（最小化的先还原）
+   以免截到遮挡窗口，截完还原。KWin 脚本改用 `Scripting.start()` 运行，绕开 KWin 脚本 id 复用导致的卡死。
+2. 新增 `lib/ydotool.js`：鼠标（闭环定位，±1 px）、点击、拖拽、滚轮、组合键（xdotool 风格键名 → Linux 键码）、
+   文本输入（ASCII 直接键入；非 ASCII 借 Klipper 剪贴板粘贴并还原）。
+3. `lib/x11.js` 各函数在 KDE Wayland 下分流到上述后端；`DSH_LINUX_FORCE_X11=1` 可强制走 X11。
+4. `linux_check_env` 按会话选择依赖清单（新增 `KDE_WAYLAND_DEPENDENCIES`），并实测 KWin 脚本、ydotoold、
+   `/dev/uinput`、Klipper；报告新增 `session` / `wayland` 字段。另加一条 info：DSH「完全权限」
+   （审批策略 never）会让需要审批的写操作被自动拒绝。
+5. 新增 `test/wayland.test.js`；`package.json` 的权限声明补充新增命令与路径。
+
 ### v1.10.0  2026-11-07
 
 新增浏览器能力：全程走 **AT-SPI 无障碍树 + XTEST**，**不使用 CDP**；并顺带优化了四个既有工具。
