@@ -65,3 +65,53 @@ test('写操作工具会附带动作后截图的输出字段', async () => {
   // 只读工具不受影响
   assert.ok(!tools.find(t => t.name === 'linux_windows').output.schema.properties.after_screenshot)
 })
+
+test('KDE Wayland：AT-SPI 窗口内逻辑坐标换算为屏幕物理坐标', async () => {
+  const { applyA11yBoxMapping } = await import('../lib/kwin.js')
+  const windows = [
+    { pid: 10, title: '文档 — Kate', x11: false, dpr: 1.7, client: { x: 651, y: 122, width: 874, height: 518 } },
+    { pid: 10, title: '另一个 — Kate', x11: false, dpr: 1.7, client: { x: 0, y: 0, width: 400, height: 300 } },
+    { pid: 20, title: 'xterm', x11: true, dpr: 1.7, client: { x: 5, y: 5, width: 100, height: 100 } },
+    // 客户端装饰：表面比客户区大一圈阴影
+    { pid: 30, title: 'Chrome', x11: false, dpr: 2, client: { x: 100, y: 50, width: 1000, height: 800 } },
+  ]
+  const tree = {
+    apps: [
+      { name: 'kate', pid: 10, nodes: { role: 'application', box: null, children: [
+        { role: 'frame', name: '文档  — Kate', box: { x: 0, y: 0, width: 874, height: 518 }, children: [
+          { role: 'button', name: '保存', box: { x: 10, y: 20, width: 30, height: 10 }, children: [] },
+        ] },
+      ] } },
+      { name: 'xterm', pid: 20, nodes: { role: 'application', box: null, children: [
+        { role: 'frame', name: 'xterm', box: { x: 9, y: 9, width: 170, height: 170 }, children: [] },
+      ] } },
+      { name: 'chrome', pid: 30, nodes: { role: 'application', box: null, children: [
+        { role: 'frame', name: 'Chrome', box: { x: 0, y: 0, width: 1040, height: 840 }, children: [
+          { role: 'button', name: 'go', box: { x: 20, y: 20, width: 10, height: 10 }, children: [] },
+        ] },
+      ] } },
+    ],
+  }
+  applyA11yBoxMapping(tree, windows)
+  const kateButton = tree.apps[0].nodes.children[0].children[0].box
+  assert.deepEqual(kateButton, { x: Math.round(661 * 1.7), y: Math.round(142 * 1.7), width: 51, height: 17 })
+  // XWayland 客户端本来就是全局坐标，不动
+  assert.deepEqual(tree.apps[1].nodes.children[0].box, { x: 9, y: 9, width: 170, height: 170 })
+  // CSD 阴影 20px 对称扣掉：(100 + 20 - 20) * 2
+  assert.deepEqual(tree.apps[2].nodes.children[0].children[0].box, { x: 200, y: 100, width: 20, height: 20 })
+  assert.equal(tree.coordinateSpace, 'screen')
+
+  const found = { matches: [{ pid: 10, frame: '另一个 — Kate', box: { x: 1, y: 1, width: 2, height: 2 } }] }
+  applyA11yBoxMapping(found, windows)
+  assert.deepEqual(found.matches[0].box, { x: 2, y: 2, width: 3, height: 3 })
+})
+
+test('linux_app_action 是受门禁保护的写操作工具', async () => {
+  const { WRITE_TOOLS } = await import('../lib/guard.js')
+  const { createTools } = await import('../lib/tools.js')
+  assert.ok(WRITE_TOOLS.has('linux_app_action'))
+  const tool = createTools({ get: () => null, tools: {} }, {}).find(t => t.name === 'linux_app_action')
+  assert.ok(tool)
+  assert.deepEqual(tool.parameters.required, ['app', 'name_contains'])
+  assert.ok(tool.parameters.properties.pid && tool.parameters.properties.window_title)
+})

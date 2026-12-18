@@ -69,7 +69,7 @@
 * 只读（不触发审批、不改桌面）：`linux_screenshot`、`linux_windows`、`linux_desktop_status`、`linux_check_env`、
   `linux_apps`、`linux_displays`、`linux_verify_state`、`linux_app_state`、`linux_browser_state`。
 * 写（触发门禁 + 审批）：`linux_click`、`linux_drag`、`linux_type`、`linux_key`、`linux_scroll`、`linux_activate_window`、
-  `linux_launch_app`、`linux_activate_app`、`linux_set_window_frame`、`linux_set_value`、
+  `linux_launch_app`、`linux_activate_app`、`linux_set_window_frame`、`linux_set_value`、`linux_app_action`、
   `linux_browser_launch`、`linux_browser_click`、`linux_browser_type`、`linux_browser_navigate`。
 * 浏览器工具的观察门禁由**无障碍树**满足（读树即是一次对目标页面的新鲜观察），
   不需要额外的 `linux_screenshot`；作用域白名单与风险判定改用**浏览器窗口标题**。

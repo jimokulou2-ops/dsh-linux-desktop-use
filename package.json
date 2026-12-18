@@ -155,7 +155,10 @@
         "截图默认缩放到 screenshotMaxWidth（默认 1600）；动作工具省略 space 时按最近截图的图上像素换算，显式 space=\"screen\" 仍为屏幕绝对像素",
         "autoScreenshot 开启时写操作完成后自动截图并刷新观察；自动截图失败不影响动作结果，只在结果里提示需手动截图",
         "yieldToUser 开启时：用户持续移动鼠标超过 10 秒则放弃本次鼠标动作；截图后焦点窗口变化则拒绝 linux_type / linux_key 并作废观察",
-        "restorePointer 开启时点击 / 拖拽 / 滚动后把光标移回原位；动作期间用户移动过鼠标则不移回"
+        "restorePointer 开启时点击 / 拖拽 / 滚动后把光标移回原位；动作期间用户移动过鼠标则不移回",
+        "linux_app_action 与其他写工具一样需要新鲜观察快照并走审批；只执行 AT-SPI 动作，不移动鼠标、不发送按键；控件只有焦点类动作时报错并给出坐标，不会静默成功",
+        "linux_set_value / linux_app_action 匹配到多个同名应用进程时直接报错列出候选（pid + 窗口标题），不猜测目标",
+        "KDE Wayland 下 AT-SPI 坐标换算依赖 KWin 脚本读取窗口几何；换算失败时保留应用原始坐标（窗口内逻辑坐标）"
       ],
       "lifecycleEvidence": [
         "cordis_inspect_query(host, Tool, listTools) 可见 24 个 linux_* 工具",

@@ -54,6 +54,7 @@
 | `linux_verify_state` | 断言窗口标题、焦点窗口、窗口数量，并判断画面是否变化 | 只读 |
 | `linux_app_state` | 读取运行中 GUI 应用的无障碍树（控件角色、名称、坐标、文本） | 只读 |
 | `linux_set_value` | 直接给某个可编辑控件写入文本（不走逐键模拟） | 写 |
+| `linux_app_action` | 按名称对控件执行 AT-SPI 动作（按钮 / 菜单 / 复选框），不动鼠标、不抢焦点，窗口被遮挡也能用 | 写 |
 | `linux_browser_launch` | 启动浏览器专用实例（带 `--force-renderer-accessibility`，独立 profile） | 写 |
 | `linux_browser_state` | 读出当前网页的标题、地址、链接、按钮、输入框与正文 | 只读 |
 | `linux_browser_click` | 按角色 / 名称点击网页控件（优先 AT-SPI 动作，回退坐标点击） | 写 |
@@ -114,7 +115,8 @@ AT-SPI 走的是系统无障碍总线，读到的是**用户真正能看到的�
 | 工具 | 输入 | 输出要点 | 备注 |
 | --- | --- | --- | --- |
 | `linux_app_state` | `app?`、`role?`、`name_contains?`、`max_depth?`、`summary?`、`limit?` | `apps`（应用名 + pid + 控件节点）、`nodes`、`counts`、`roles` | 每个节点带 `role`、`name`、`states`、`box`（屏幕绝对坐标）、`text`（文本直读）、`editable`、`actions`；`summary=true` 只按应用与角色报数量 |
-| `linux_set_value` | `value`（必填）、`app?`、`role?`、`name_contains?` | `before`、`after`、`changed` | 写操作：走观察门禁 + 作用域白名单 + 分级审批，写后作废观察快照 |
+| `linux_set_value` | `value`（必填）、`app?`、`role?`、`name_contains?`、`pid?`、`window_title?` | `before`、`after`、`changed` | 写操作：走观察门禁 + 作用域白名单 + 分级审批，写后作废观察快照；同名应用有多个进程时必须用 `pid` / `window_title` 指定 |
+| `linux_app_action` | `app`、`name_contains`（必填）、`role?`、`index?`、`action?`、`pid?`、`window_title?` | `action`、`performed`、`available`、`box` | 写操作，门禁同上；控件只有焦点类动作时报错并给出 `linux_click` 坐标 |
 
 两条顺带解决的能力：
 
